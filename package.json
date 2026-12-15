@@ -1,0 +1,18 @@
+{
+  "name": "flexbar-keynote-preview",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@eniac/flexdesigner": "1.0.9",
+    "pngjs": "7.0.0"
+  },
+  "devDependencies": {
+    "archiver": "7.0.1",
+    "esbuild": "0.25.10"
+  }
+}

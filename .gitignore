@@ -1,0 +1,6 @@
+node_modules
+dist/
+plugin/*/backend
+plugin/*/logs
+.DS_Store
+diagnose.log
