@@ -1,0 +1,27 @@
+{
+  "name": "Keynote Preview",
+  "uuid": "com.olympiadorf.keynotepreview",
+  "version": "0.1.0",
+  "author": "Yannick",
+  "entry": "backend/plugin.cjs",
+  "description": "Slide previews for Keynote: scroll them and tap to show a slide.",
+  "repo": "",
+  "sdk": { "version": "1.0.9" },
+  "software": { "minimumVersion": "1.0.0" },
+  "os": [{ "platform": "mac", "minimumVersion": "13" }],
+  "device": [{ "name": "flexbar", "version": "1.0.0" }],
+  "keyLibrary": {
+    "title": "Keynote Preview",
+    "style": { "icon": "mdi mdi-presentation" },
+    "children": [
+      {
+        "title": "Slide strip",
+        "tip": "Full-width Keynote slide previews",
+        "cid": "com.olympiadorf.keynotepreview.strip",
+        "config": { "keyType": "directDraw", "clickable": true, "platform": ["mac"] },
+        "style": { "icon": "mdi mdi-presentation", "width": 2170 },
+        "data": { "rotate": "auto", "mirrorTouch": false }
+      }
+    ]
+  }
+}
