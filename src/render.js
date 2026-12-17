@@ -64,6 +64,19 @@ function blit(buf, image, x, y) {
   }
 }
 
+// Checkerboard over the left half of a skipped slide, like a transparency grid.
+function checker(buf, x, width) {
+  const x0 = Math.round(x), half = Math.floor(width / 2), cell = 6
+  for (let py = 3; py < 3 + THUMB_H; py++) {
+    for (let px = Math.max(0, x0); px < Math.min(WIDTH, x0 + half); px++) {
+      const light = (Math.floor((px - x0) / cell) + Math.floor((py - 3) / cell)) % 2 === 0
+      const i = (py * WIDTH + px) * 4
+      const v = light ? 230 : 150
+      buf[i] = v; buf[i + 1] = v; buf[i + 2] = v
+    }
+  }
+}
+
 /** Positions of each thumbnail in strip coordinates (before scrolling). */
 function layout(thumbs) {
   let x = GAP
@@ -75,7 +88,7 @@ function layout(thumbs) {
   return { slots, total: x }
 }
 
-/** view: {message} or {thumbs, slots, scroll, current, playing}; current is 0-based. */
+/** view: {message} or {thumbs, slots, scroll, current, playing, labels?, hidden?}; current is 0-based. */
 function renderStrip(view, { rotate = false } = {}) {
   const buf = Buffer.alloc(WIDTH * HEIGHT * 4)
   fill(buf, 0, 0, WIDTH, HEIGHT, [0, 0, 0])
@@ -90,7 +103,8 @@ function renderStrip(view, { rotate = false } = {}) {
       if (current) fill(buf, x - 3, 0, slot.width + 6, HEIGHT, accent)
       if (view.thumbs[i]) blit(buf, view.thumbs[i], x, 3)
       else fill(buf, x, 3, slot.width, THUMB_H, [60, 60, 60])
-      const label = String(i + 1)
+      if (view.hidden?.[i]) checker(buf, x, slot.width)
+      const label = view.labels?.[i] ?? String(i + 1)
       const w = textWidth(label, 2)
       fill(buf, x, 39, w + 6, 18, current ? accent : [0, 0, 0])
       drawText(buf, label, x + 3, 41, 2, current ? [0, 0, 0] : [255, 255, 255])

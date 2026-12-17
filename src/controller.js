@@ -15,11 +15,18 @@ function align(thumbs, slides) {
   throw new Error(`${thumbs.length} images for ${slides.length} slides`)
 }
 
+const normalize = ({ skipped, numbering } = {}) => ({
+  skipped: ['hide', 'mark', 'show'].includes(skipped) ? skipped : 'hide',
+  numbering: numbering === 'all' ? 'all' : 'visible',
+})
+
 class Controller {
-  constructor({ keynote, loadThumbs, draw, click = () => {}, log = () => {}, now = Date.now, cache = new Map() }) {
+  constructor({ keynote, loadThumbs, draw, click = () => {}, log = () => {}, now = Date.now, cache = new Map(), options = {} }) {
     Object.assign(this, { keynote, loadThumbs, draw, click, log, now, cache })
+    this.options = normalize(options)
+    this.deck = null
     this.failed = null // deck whose export failed; retried only after a long press
-    this.thumbs = []; this.numbers = []; this.positions = []; this.count = 0 // strip entries are unskipped slides
+    this.thumbs = []; this.numbers = []; this.positions = []; this.labels = []; this.hidden = []; this.count = 0
     this.slots = []; this.total = 0
     this.docId = null; this.current = 0; this.playing = false
     this.scroll = 0; this.target = null; this.velocity = 0; this.touch = null
@@ -37,8 +44,8 @@ class Controller {
 
   view() {
     if (this.message) return { message: this.message }
-    const { thumbs, slots, scroll, current, playing } = this
-    return { thumbs, slots, scroll, current, playing }
+    const { thumbs, slots, scroll, current, playing, labels, hidden } = this
+    return { thumbs, slots, scroll, current, playing, labels, hidden }
   }
 
   async redraw() {
@@ -117,12 +124,9 @@ class Controller {
         this.cache.clear()
         this.cache.set(id, deck)
       }
-      // Skipped slides are left off the strip; positions[] maps back to Keynote's index.
-      this.positions = deck.slides.flatMap((s, i) => (s.skipped ? [] : [i]))
-      this.thumbs = this.positions.map((i) => deck.thumbs[i])
-      this.numbers = this.positions.map((i) => deck.slides[i].number)
+      this.deck = deck
+      this.build()
       this.count = state.count
-      ;({ slots: this.slots, total: this.total } = layout(this.thumbs))
       this.docId = state.docId
       this.current = this.indexOf(state.number)
       this.playing = state.playing
@@ -135,6 +139,37 @@ class Controller {
       this.docId = null; this.failed = id
       return this.show('EXPORT ERROR')
     }
+  }
+
+  /** Strip entries from the loaded deck; positions[] maps back to Keynote's index. */
+  build() {
+    const { slides, thumbs } = this.deck
+    const { skipped, numbering } = this.options
+    this.positions = slides.flatMap((s, i) => (skipped === 'hide' && s.skipped ? [] : [i]))
+    this.thumbs = this.positions.map((i) => thumbs[i])
+    this.numbers = this.positions.map((i) => slides[i].number)
+    this.hidden = this.positions.map((i) => skipped === 'mark' && slides[i].skipped)
+    let shown = 0, run = 0
+    this.labels = this.positions.map((i) => {
+      if (slides[i].skipped) return numbering === 'visible' ? `H${++run}` : String(slides[i].number)
+      run = 0
+      return String(numbering === 'visible' ? ++shown : slides[i].number)
+    })
+    ;({ slots: this.slots, total: this.total } = layout(this.thumbs))
+  }
+
+  /** Apply changed key settings to the deck already on screen. */
+  setOptions(options) {
+    const next = normalize(options)
+    if (next.skipped === this.options.skipped && next.numbering === this.options.numbering) return
+    this.options = next
+    if (!this.deck || this.docId === null) return
+    const number = this.numbers[this.current]
+    this.build()
+    this.current = this.indexOf(number)
+    this.scroll = this.centred(this.current)
+    this.target = null; this.velocity = 0
+    return this.redraw()
   }
 
   /** x in strip pixels, state as sent by device.touch. */
