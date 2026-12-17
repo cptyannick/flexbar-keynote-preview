@@ -12,7 +12,7 @@
     "pngjs": "7.0.0"
   },
   "devDependencies": {
-    "archiver": "7.0.1",
-    "esbuild": "0.25.10"
+    "archiver": "8.0.0",
+    "esbuild": "0.28.2"
   }
 }
