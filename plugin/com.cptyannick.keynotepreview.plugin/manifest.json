@@ -20,7 +20,7 @@
         "cid": "com.cptyannick.keynotepreview.strip",
         "config": { "keyType": "directDraw", "clickable": true, "platform": ["mac"] },
         "style": { "icon": "mdi mdi-presentation", "width": 2170 },
-        "data": { "rotate": "auto", "mirrorTouch": false }
+        "data": { "rotate": "auto", "mirrorTouch": false, "skipped": "hide", "numbering": "visible" }
       }
     ]
   }

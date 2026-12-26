@@ -7,7 +7,7 @@ A [Flexbar](https://www.eniac.tech/) plugin for macOS that turns the bar into a 
 *Rendered with the plugin's own drawing code from made-up slides (top: editing, bottom: slideshow playing). It is the exact 2170×60 image sent to the bar, not a photo of the hardware.*
 
 ## Features
-- Previews of every slide across the whole bar. Skipped slides are left out.
+- Previews of every slide across the whole bar. Skipped slides can be hidden, marked or shown (setting).
 - Drag to scroll (with momentum), tap a preview to show that slide, also during a slideshow.
 - The current slide is highlighted (yellow when editing, red while presenting) and the strip follows Keynote.
 - Hold ~1 s and release to re-export the previews after editing slides.
@@ -29,6 +29,8 @@ A [Flexbar](https://www.eniac.tech/) plugin for macOS that turns the bar into a 
 
 Settings on the key:
 - *Rotate picture by 180°*: `auto` follows the device's screen flip.
+- *Skipped slides*: hide them (default), show them with a checkerboard over the left half, or show them like any other slide. Keynote 27 leaves skipped slides out of its export, so they appear as grey placeholders.
+- *Slide numbers*: Keynote's own numbers (`1,2,3,4,5,6`), or skipped slides counted apart (`1,2,3,H1,H2,4,5,H1,H2,6`).
 - *Mirror touch*: turn on if taps land on the opposite side.
 
 ## When it works, and when it doesn't

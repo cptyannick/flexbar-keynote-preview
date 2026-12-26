@@ -28,6 +28,7 @@ function start(serialNumber, key) {
     keynote,
     loadThumbs,
     cache: decks,
+    options: strip.key.data,
     draw: async (view) => {
       if (strip.stopped) return
       const data = toDataURL(renderStrip(view, { rotate: rotate() }))
@@ -67,7 +68,9 @@ function stop(serialNumber) {
 
 plugin.on('plugin.alive', ({ serialNumber, keys }) => {
   const key = (keys || []).find((k) => k.cid === CID)
-  if (key) start(serialNumber, key)
+  const running = strips.get(serialNumber)
+  if (key && running && !running.stopped) { running.key = key; running.controller.setOptions(key.data) }
+  else if (key) start(serialNumber, key)
   else stop(serialNumber)
 })
 
