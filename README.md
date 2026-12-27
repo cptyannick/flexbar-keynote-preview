@@ -2,7 +2,7 @@
 
 A [Flexbar](https://www.eniac.tech/) plugin for macOS that turns the bar into a slide sorter for **Keynote**: a full-width strip of slide previews that you can scroll, tap to jump to a slide, and use while presenting.
 
-![The strip as drawn on the bar: yellow outline while editing, red while presenting](docs/preview.png)
+![The strip as drawn on the bar: yellow outline while editing, red while presenting; stopwatch at the right end](docs/preview.png)
 
 *Rendered with the plugin's own drawing code from made-up slides (top: editing, bottom: slideshow playing). It is the exact 2170×60 image sent to the bar, not a photo of the hardware.*
 
@@ -11,6 +11,7 @@ A [Flexbar](https://www.eniac.tech/) plugin for macOS that turns the bar into a 
 - Drag to scroll (with momentum), tap a preview to show that slide, also during a slideshow.
 - The current slide is highlighted (yellow when editing, red while presenting) and the strip follows Keynote.
 - Hold ~1 s and release to re-export the previews after editing slides.
+- A stopwatch at the right end for timing your talk (gray when stopped, green when running).
 
 ## Requirements
 - macOS 13 or later, Keynote
@@ -26,6 +27,7 @@ A [Flexbar](https://www.eniac.tech/) plugin for macOS that turns the bar into a 
 - **Scroll**: drag along the bar.
 - **Jump**: tap a preview.
 - **Reload previews**: hold the strip for about a second and release.
+- **Stopwatch**: tap it to start, stop and continue; hold it for about a second to stop and reset to `00:00`. It keeps counting while another page is shown on the bar, but not across a restart of FlexDesigner.
 
 Settings on the key:
 - *Rotate picture by 180°*: `auto` follows the device's screen flip.

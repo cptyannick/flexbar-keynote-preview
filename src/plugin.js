@@ -5,6 +5,7 @@ const path = require('node:path')
 const keynote = require('./keynote')
 const { WIDTH, THUMB_H, renderStrip, toDataURL, decodePNG } = require('./render')
 const { Controller, FRAME_MS } = require('./controller')
+const { Stopwatch } = require('./stopwatch')
 
 const CID = 'com.cptyannick.keynotepreview.strip'
 const POLL_MS = 350
@@ -13,6 +14,7 @@ const logFile = path.join(os.homedir(), 'Library', 'Logs', 'flexbar-keynote-prev
 const strips = new Map() // serialNumber -> { key, controller, timers }
 const flipped = new Map() // serialNumber -> device screenFlip
 const decks = new Map() // exported previews, kept while the strip page is closed
+const stopwatch = new Stopwatch() // keeps counting while the strip page is closed
 
 async function loadThumbs() {
   const files = await keynote.exportThumbnails(cache, THUMB_H)
@@ -28,6 +30,7 @@ function start(serialNumber, key) {
     keynote,
     loadThumbs,
     cache: decks,
+    stopwatch,
     draw: async (view) => {
       if (strip.stopped) return
       const data = toDataURL(renderStrip(view, { rotate: rotate() }))

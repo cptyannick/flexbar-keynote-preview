@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Stopwatch button at the right end: tap to start, stop and continue, hold to stop and reset. The slides use the remaining width.
+
 ## 0.1.0
 
 First release.

@@ -30,4 +30,8 @@ jobs:
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/*.flexplugin --generate-notes --title "$GITHUB_REF_NAME"
+        run: |
+          # Release candidates (v0.2.0rc1) must not become the "latest release" the README links to.
+          flags=()
+          if [[ "$GITHUB_REF_NAME" == *rc* ]]; then flags+=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" dist/*.flexplugin --generate-notes --title "$GITHUB_REF_NAME" ${flags[@]+"${flags[@]}"}
