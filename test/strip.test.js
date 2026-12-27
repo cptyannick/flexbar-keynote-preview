@@ -156,13 +156,13 @@ test('stopwatch: tap starts, stops and continues', async () => {
   const { controller: c, calls, wait } = setup()
   await c.poll()
   const tap = () => { c.onTouch(BUTTON_X, 'down'); c.onTouch(BUTTON_X, 'up'); c.onTouch(BUTTON_X, 'end') }
-  assert.deepStrictEqual(c.view().stopwatch, { text: '00:00.0', running: false })
+  assert.deepStrictEqual(c.view().stopwatch, { text: '00:00', running: false })
   tap(); wait(61250)
-  assert.deepStrictEqual(c.view().stopwatch, { text: '01:01.2', running: true })
+  assert.deepStrictEqual(c.view().stopwatch, { text: '01:01', running: true })
   tap(); wait(5000)
-  assert.deepStrictEqual(c.view().stopwatch, { text: '01:01.2', running: false })
+  assert.deepStrictEqual(c.view().stopwatch, { text: '01:01', running: false })
   tap(); wait(1000)
-  assert.deepStrictEqual(c.view().stopwatch, { text: '01:02.2', running: true })
+  assert.deepStrictEqual(c.view().stopwatch, { text: '01:02', running: true })
   assert.deepStrictEqual(calls.goTo, [])
 })
 
@@ -173,10 +173,10 @@ test('stopwatch: a long press stops and resets while still held', async () => {
   c.onTouch(BUTTON_X, 'down'); wait(RESET_PRESS_MS - 1); c.tick()
   assert.strictEqual(c.stopwatch.running, true)
   wait(1); c.tick()
-  assert.deepStrictEqual(c.view().stopwatch, { text: '00:00.0', running: false })
+  assert.deepStrictEqual(c.view().stopwatch, { text: '00:00', running: false })
   wait(LONG_PRESS_MS); c.onTouch(BUTTON_X, 'pressing'); c.tick()
   c.onTouch(BUTTON_X, 'up'); c.onTouch(BUTTON_X, 'end')
-  assert.deepStrictEqual(c.view().stopwatch, { text: '00:00.0', running: false })
+  assert.deepStrictEqual(c.view().stopwatch, { text: '00:00', running: false })
   await c.poll()
   assert.strictEqual(calls.exports, 1) // does not also reload the previews
 })
@@ -199,8 +199,8 @@ test('stopwatch: works without a deck and redraws only when the digits change', 
   await c.poll(); await c.redraw()
   c.onTouch(BUTTON_X, 'down'); await c.onTouch(BUTTON_X, 'up')
   const draws = calls.draws.length
-  for (let i = 0; i < 30; i++) { wait(33); await c.tick(); await new Promise(setImmediate) }
-  assert.strictEqual(calls.draws.length - draws, 9) // 990 ms
+  for (let i = 0; i < 100; i++) { wait(33); await c.tick(); await new Promise(setImmediate) }
+  assert.strictEqual(calls.draws.length - draws, 3) // 3.3 s
   assert.strictEqual(calls.draws.at(-1).message, 'OPEN A DECK IN KEYNOTE')
 })
 
@@ -208,9 +208,9 @@ test('stopwatch: fits its button and never overflows', () => {
   let time = 0
   const s = new Stopwatch(() => time)
   s.toggle(); time = 100 * 60000
-  assert.strictEqual(s.text(), '100:00.0')
+  assert.strictEqual(s.text(), '100:00')
   time = 5000 * 60000
-  assert.strictEqual(s.text(), '999:59.9')
+  assert.strictEqual(s.text(), '999:59')
   assert.ok(r.textWidth(s.text(), 4) <= 200)
-  for (const ch of ':.') assert.strictEqual(r.GLYPHS[ch].length, 35)
+  assert.strictEqual(r.GLYPHS[':'].length, 35)
 })

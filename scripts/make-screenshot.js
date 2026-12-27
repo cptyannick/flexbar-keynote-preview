@@ -23,8 +23,8 @@ function slide(i) {
 const thumbs = Array.from({ length: 40 }, (_, i) => slide(i))
 const { slots } = layout(thumbs)
 const rows = [
-  { current: 6, playing: false, scroll: 0, stopwatch: { text: '00:00.0', running: false } },
-  { current: 6, playing: true, scroll: 0, stopwatch: { text: '12:34.5', running: true } },
+  { current: 6, playing: false, scroll: 0, stopwatch: { text: '00:00', running: false } },
+  { current: 6, playing: true, scroll: 0, stopwatch: { text: '12:34', running: true } },
 ]
 const gap = 12
 const out = new PNG({ width: WIDTH, height: rows.length * HEIGHT + (rows.length - 1) * gap })

@@ -27,7 +27,7 @@ A [Flexbar](https://www.eniac.tech/) plugin for macOS that turns the bar into a 
 - **Scroll**: drag along the bar.
 - **Jump**: tap a preview.
 - **Reload previews**: hold the strip for about a second and release.
-- **Stopwatch**: tap it to start, stop and continue; hold it for about a second to stop and reset to `00:00.0`. It keeps counting while another page is shown on the bar, but not across a restart of FlexDesigner.
+- **Stopwatch**: tap it to start, stop and continue; hold it for about a second to stop and reset to `00:00`. It keeps counting while another page is shown on the bar, but not across a restart of FlexDesigner.
 
 Settings on the key:
 - *Rotate picture by 180°*: `auto` follows the device's screen flip.
