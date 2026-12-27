@@ -5,6 +5,8 @@ const WIDTH = 2170
 const HEIGHT = 60
 const THUMB_H = 54
 const GAP = 8
+const BUTTON_W = 200 // stopwatch, at the right end
+const STRIP_W = WIDTH - BUTTON_W - GAP // what is left for the slides
 
 // 5x7 font, one string of 35 bits per glyph, row by row.
 const GLYPHS = {
@@ -24,6 +26,7 @@ const GLYPHS = {
   B: '11110100011000111110100011000111110', F: '11111100001000011110100001000010000',
   M: '10001110111010110101100011000110001', V: '10001100011000110001100010101000100',
   W: '10001100011000110101101011010101010', X: '10001100010101000100010101000110001', Y: '10001100011000101010001000010000100',
+  ':': '00000001000010000000001000010000000', '.': '00000000000000000000000000010000100',
 }
 
 function fill(buf, x, y, w, h, [r, g, b]) {
@@ -75,16 +78,23 @@ function layout(thumbs) {
   return { slots, total: x }
 }
 
-/** view: {message} or {thumbs, slots, scroll, current, playing}; current is 0-based. */
+function drawStopwatch(buf, { text, running }) {
+  fill(buf, STRIP_W, 0, WIDTH - STRIP_W, HEIGHT, [0, 0, 0]) // hide slides scrolled underneath
+  const x = WIDTH - BUTTON_W
+  fill(buf, x, 3, BUTTON_W, THUMB_H, running ? [30, 130, 60] : [60, 60, 60])
+  drawText(buf, text, x + (BUTTON_W - textWidth(text, 4)) / 2, 16, 4, running ? [255, 255, 255] : [200, 200, 200])
+}
+
+/** view: {stopwatch: {text, running}} plus {message} or {thumbs, slots, scroll, current, playing}; current is 0-based. */
 function renderStrip(view, { rotate = false } = {}) {
   const buf = Buffer.alloc(WIDTH * HEIGHT * 4)
   fill(buf, 0, 0, WIDTH, HEIGHT, [0, 0, 0])
   if (view.message) {
-    drawText(buf, view.message, (WIDTH - textWidth(view.message, 3)) / 2, 20, 3, [200, 200, 200])
+    drawText(buf, view.message, (STRIP_W - textWidth(view.message, 3)) / 2, 20, 3, [200, 200, 200])
   } else {
     view.slots.forEach((slot, i) => {
       const x = slot.x - view.scroll
-      if (x + slot.width < 0 || x > WIDTH) return
+      if (x + slot.width < 0 || x > STRIP_W) return
       const current = i === view.current
       const accent = view.playing ? [255, 59, 48] : [255, 190, 0]
       if (current) fill(buf, x - 3, 0, slot.width + 6, HEIGHT, accent)
@@ -96,6 +106,7 @@ function renderStrip(view, { rotate = false } = {}) {
       drawText(buf, label, x + 3, 41, 2, current ? [0, 0, 0] : [255, 255, 255])
     })
   }
+  drawStopwatch(buf, view.stopwatch)
   if (rotate) {
     const pixels = new Uint32Array(buf.buffer, buf.byteOffset, WIDTH * HEIGHT)
     pixels.reverse()
@@ -111,4 +122,4 @@ function toDataURL(rgba) {
 
 const decodePNG = (bytes) => PNG.sync.read(bytes)
 
-module.exports = { WIDTH, HEIGHT, THUMB_H, layout, renderStrip, toDataURL, decodePNG, textWidth, GLYPHS }
+module.exports = { WIDTH, STRIP_W, HEIGHT, THUMB_H, layout, renderStrip, toDataURL, decodePNG, textWidth, GLYPHS }

@@ -3,7 +3,8 @@ const assert = require('node:assert')
 const fs = require('node:fs')
 const { PNG } = require('pngjs')
 const r = require('../src/render')
-const { Controller, LONG_PRESS_MS } = require('../src/controller')
+const { Controller, LONG_PRESS_MS, RESET_PRESS_MS } = require('../src/controller')
+const { Stopwatch } = require('../src/stopwatch')
 
 const thumb = (shade) => {
   const image = new PNG({ width: 96, height: 54 })
@@ -69,7 +70,7 @@ test('a drag scrolls, flings and never selects', async () => {
   wait(10); c.onTouch(900, 'up')
   assert.strictEqual(c.scroll, 600)
   for (let i = 0; i < 100; i++) c.tick()
-  assert.ok(c.scroll > 600 && c.scroll <= c.total - r.WIDTH)
+  assert.ok(c.scroll > 600 && c.scroll <= c.total - r.STRIP_W)
   assert.deepStrictEqual(calls.goTo, [])
 })
 
@@ -87,7 +88,7 @@ test('follows Keynote and centres the current slide', async () => {
   await c.poll()
   assert.strictEqual(c.current, 38)
   for (let i = 0; i < 50; i++) c.tick()
-  assert.ok(Math.abs(centreOf(c, 38) - r.WIDTH / 2) < 1)
+  assert.ok(Math.abs(centreOf(c, 38) - r.STRIP_W / 2) < 1)
 })
 
 test('long press re-exports; reopening the page does not', async () => {
@@ -147,4 +148,69 @@ test('a large deck whose export omits the skipped slides', async () => {
   state.number = 2; await c.poll() // the editor sits on a skipped slide
   assert.strictEqual(c.current, -1)
   r.renderStrip(c.view())
+})
+
+const BUTTON_X = r.WIDTH - 50
+
+test('stopwatch: tap starts, stops and continues', async () => {
+  const { controller: c, calls, wait } = setup()
+  await c.poll()
+  const tap = () => { c.onTouch(BUTTON_X, 'down'); c.onTouch(BUTTON_X, 'up'); c.onTouch(BUTTON_X, 'end') }
+  assert.deepStrictEqual(c.view().stopwatch, { text: '00:00.0', running: false })
+  tap(); wait(61250)
+  assert.deepStrictEqual(c.view().stopwatch, { text: '01:01.2', running: true })
+  tap(); wait(5000)
+  assert.deepStrictEqual(c.view().stopwatch, { text: '01:01.2', running: false })
+  tap(); wait(1000)
+  assert.deepStrictEqual(c.view().stopwatch, { text: '01:02.2', running: true })
+  assert.deepStrictEqual(calls.goTo, [])
+})
+
+test('stopwatch: a long press stops and resets while still held', async () => {
+  const { controller: c, calls, wait } = setup()
+  await c.poll()
+  c.stopwatch.toggle(); wait(5000)
+  c.onTouch(BUTTON_X, 'down'); wait(RESET_PRESS_MS - 1); c.tick()
+  assert.strictEqual(c.stopwatch.running, true)
+  wait(1); c.tick()
+  assert.deepStrictEqual(c.view().stopwatch, { text: '00:00.0', running: false })
+  wait(LONG_PRESS_MS); c.onTouch(BUTTON_X, 'pressing'); c.tick()
+  c.onTouch(BUTTON_X, 'up'); c.onTouch(BUTTON_X, 'end')
+  assert.deepStrictEqual(c.view().stopwatch, { text: '00:00.0', running: false })
+  await c.poll()
+  assert.strictEqual(calls.exports, 1) // does not also reload the previews
+})
+
+test('stopwatch: touches crossing between strip and button', async () => {
+  const { controller: c, wait } = setup()
+  await c.poll()
+  c.onTouch(BUTTON_X, 'down'); c.onTouch(1000, 'pressing'); c.onTouch(BUTTON_X, 'up')
+  assert.strictEqual(c.stopwatch.running, false)
+  assert.strictEqual(c.scroll, 0)
+  c.scroll = 500
+  c.onTouch(1900, 'down'); wait(20); c.onTouch(2100, 'pressing'); wait(200); c.onTouch(2100, 'up')
+  assert.strictEqual(c.stopwatch.running, false)
+  assert.strictEqual(c.scroll, 300)
+})
+
+test('stopwatch: works without a deck and redraws only when the digits change', async () => {
+  const { controller: c, calls, wait } = setup()
+  c.keynote.getState = async () => null
+  await c.poll(); await c.redraw()
+  c.onTouch(BUTTON_X, 'down'); await c.onTouch(BUTTON_X, 'up')
+  const draws = calls.draws.length
+  for (let i = 0; i < 30; i++) { wait(33); await c.tick(); await new Promise(setImmediate) }
+  assert.strictEqual(calls.draws.length - draws, 9) // 990 ms
+  assert.strictEqual(calls.draws.at(-1).message, 'OPEN A DECK IN KEYNOTE')
+})
+
+test('stopwatch: fits its button and never overflows', () => {
+  let time = 0
+  const s = new Stopwatch(() => time)
+  s.toggle(); time = 100 * 60000
+  assert.strictEqual(s.text(), '100:00.0')
+  time = 5000 * 60000
+  assert.strictEqual(s.text(), '999:59.9')
+  assert.ok(r.textWidth(s.text(), 4) <= 200)
+  for (const ch of ':.') assert.strictEqual(r.GLYPHS[ch].length, 35)
 })

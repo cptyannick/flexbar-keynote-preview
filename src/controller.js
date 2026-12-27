@@ -1,8 +1,10 @@
 // State, gestures and scrolling. All I/O is injected so it can be tested without a Mac or a Flexbar.
-const { WIDTH, layout } = require('./render')
+const { STRIP_W, layout } = require('./render')
+const { Stopwatch } = require('./stopwatch')
 
 const TAP_SLOP = 10          // px of finger travel still counted as a tap
 const LONG_PRESS_MS = 1200   // hold to re-export previews
+const RESET_PRESS_MS = 800   // hold the stopwatch to reset it
 const FRAME_MS = 33
 
 // One image per slide. Keynote 27 leaves skipped slides out of the export even when asked to include them.
@@ -16,13 +18,15 @@ function align(thumbs, slides) {
 }
 
 class Controller {
-  constructor({ keynote, loadThumbs, draw, click = () => {}, log = () => {}, now = Date.now, cache = new Map() }) {
-    Object.assign(this, { keynote, loadThumbs, draw, click, log, now, cache })
+  constructor({ keynote, loadThumbs, draw, click = () => {}, log = () => {}, now = Date.now, cache = new Map(), stopwatch = new Stopwatch(now) }) {
+    Object.assign(this, { keynote, loadThumbs, draw, click, log, now, cache, stopwatch })
     this.failed = null // deck whose export failed; retried only after a long press
     this.thumbs = []; this.numbers = []; this.positions = []; this.count = 0 // strip entries are unskipped slides
     this.slots = []; this.total = 0
     this.docId = null; this.current = 0; this.playing = false
     this.scroll = 0; this.target = null; this.velocity = 0; this.touch = null
+    this.press = null // finger on the stopwatch
+    this.shownTime = null // stopwatch state last drawn
     this.message = 'OPEN A DECK IN KEYNOTE'
     this.generation = 0; this.chain = Promise.resolve()
     this.drawing = false; this.dirty = false
@@ -36,9 +40,10 @@ class Controller {
   }
 
   view() {
-    if (this.message) return { message: this.message }
+    const stopwatch = { text: this.stopwatch.text(), running: this.stopwatch.running }
+    if (this.message) return { message: this.message, stopwatch }
     const { thumbs, slots, scroll, current, playing } = this
-    return { thumbs, slots, scroll, current, playing }
+    return { thumbs, slots, scroll, current, playing, stopwatch }
   }
 
   async redraw() {
@@ -48,7 +53,9 @@ class Controller {
     try {
       while (this.dirty) {
         this.dirty = false
-        await this.draw(this.view())
+        const view = this.view()
+        this.shownTime = view.stopwatch
+        await this.draw(view)
       }
     } catch (error) {
       this.log('draw failed: ' + error.message)
@@ -57,11 +64,11 @@ class Controller {
     }
   }
 
-  clamp(x) { return Math.max(0, Math.min(x, Math.max(0, this.total - WIDTH))) }
+  clamp(x) { return Math.max(0, Math.min(x, Math.max(0, this.total - STRIP_W))) }
 
   centred(index) {
     const slot = this.slots[index]
-    return slot ? this.clamp(slot.x + slot.width / 2 - WIDTH / 2) : 0
+    return slot ? this.clamp(slot.x + slot.width / 2 - STRIP_W / 2) : 0
   }
 
   async poll() {
@@ -140,6 +147,9 @@ class Controller {
   /** x in strip pixels, state as sent by device.touch. */
   onTouch(x, state) {
     const time = this.now()
+    if (state === 'down') { this.touch = null; this.press = null }
+    // A touch belongs to whichever side it started on, even if the finger crosses over.
+    if (this.press || (!this.touch && x >= STRIP_W)) return this.onStopwatchTouch(x, state, time)
     if (state === 'down' || (state === 'pressing' && !this.touch)) {
       this.touch = { startX: x, lastX: x, lastTime: time, startTime: time, moved: false, velocity: 0 }
       this.velocity = 0; this.target = null
@@ -168,6 +178,34 @@ class Controller {
     }
   }
 
+  /** Short press starts or stops, long press resets (see tick). Sliding off the button cancels. */
+  onStopwatchTouch(x, state, time) {
+    if (state === 'down' || (state === 'pressing' && !this.press)) {
+      this.press = { startTime: time, done: false }
+      return
+    }
+    const p = this.press
+    if (!p) return // 'end' after 'up'
+    if (x < STRIP_W) p.done = true
+    if (state === 'pressing') return
+    this.checkReset(time)
+    this.press = null
+    if (p.done) return
+    this.stopwatch.toggle()
+    this.click()
+    return this.redraw()
+  }
+
+  /** Reset as soon as the hold is long enough, without waiting for the finger to lift. */
+  checkReset(time) {
+    const p = this.press
+    if (!p || p.done || time - p.startTime < RESET_PRESS_MS) return
+    p.done = true
+    this.stopwatch.reset()
+    this.click()
+    this.redraw()
+  }
+
   /** Long press: export the previews again (after editing the deck). */
   refresh() {
     if (this.playing) return
@@ -191,8 +229,11 @@ class Controller {
     this.generation++
   }
 
-  /** Advance momentum and the follow animation by one frame. */
+  /** Advance the stopwatch, momentum and the follow animation by one frame. */
   tick() {
+    this.checkReset(this.now())
+    const shown = this.shownTime
+    if (shown && (shown.text !== this.stopwatch.text() || shown.running !== this.stopwatch.running)) this.redraw()
     if (this.touch || this.message) return
     const before = this.scroll
     if (this.velocity) {
@@ -207,4 +248,4 @@ class Controller {
   }
 }
 
-module.exports = { Controller, FRAME_MS, LONG_PRESS_MS }
+module.exports = { Controller, FRAME_MS, LONG_PRESS_MS, RESET_PRESS_MS }
