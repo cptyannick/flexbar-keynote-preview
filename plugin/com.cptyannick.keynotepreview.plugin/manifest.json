@@ -1,7 +1,7 @@
 {
   "name": "Keynote Preview",
   "uuid": "com.cptyannick.keynotepreview",
-  "version": "0.2.0rc1",
+  "version": "0.2.0rc2",
   "author": "Yannick",
   "entry": "backend/plugin.cjs",
   "description": "Slide previews for Keynote: scroll them and tap to show a slide.",
